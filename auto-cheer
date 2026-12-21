@@ -1,0 +1,619 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local oldMenu = CoreGui:FindFirstChild("TishaSexClubGui")
+if oldMenu then oldMenu:Destroy() end
+local oldLang = CoreGui:FindFirstChild("TishaLangGui")
+if oldLang then oldLang:Destroy() end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TishaSexClubGui"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = CoreGui
+
+local langGui = Instance.new("ScreenGui")
+langGui.Name = "TishaLangGui"
+langGui.ResetOnSpawn = false
+langGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+langGui.Parent = CoreGui
+
+local lang = "en"
+local isRunning = false
+local fixEnabled = false
+local loopActive = false
+
+local startButton, fixButton, fixHint, cheerLabel, noteLabel
+
+local function applyLanguage()
+    if not startButton then return end
+    if lang == "ru" then
+        startButton.Text = isRunning and "Фарм: ВКЛ" or "Фарм: ВЫКЛ"
+        fixButton.Text = fixEnabled and "Починить скрипт: ВКЛ" or "Починить скрипт: ВЫКЛ"
+        fixHint.Text = "Включи если скрипт ничего не делает"
+        cheerLabel.Text = "Запуск авто cheer, когда cheer меньше"
+        noteLabel.Text = "Примечание: работает только на льду"
+    else
+        startButton.Text = isRunning and "Farm: ON" or "Farm: OFF"
+        fixButton.Text = fixEnabled and "Fix script: ON" or "Fix script: OFF"
+        fixHint.Text = "Turn on if script does nothing"
+        cheerLabel.Text = "Start auto cheer when cheer is less than"
+        noteLabel.Text = "Note: works only on ice"
+    end
+end
+
+local langWindow = Instance.new("Frame")
+langWindow.Size = UDim2.new(0, 260, 0, 120)
+langWindow.Position = UDim2.new(0.5, -130, 0.5, -60)
+langWindow.BackgroundColor3 = Color3.fromRGB(192, 192, 192)
+langWindow.BorderSizePixel = 0
+langWindow.ZIndex = 20
+langWindow.Parent = langGui
+
+local lwOuter = Instance.new("Frame")
+lwOuter.Size = UDim2.new(1, 4, 1, 4)
+lwOuter.Position = UDim2.new(0, -2, 0, -2)
+lwOuter.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+lwOuter.BorderSizePixel = 0
+lwOuter.ZIndex = 19
+lwOuter.Parent = langWindow
+
+local lwInner = Instance.new("Frame")
+lwInner.Size = UDim2.new(1, -4, 1, -4)
+lwInner.Position = UDim2.new(0, 2, 0, 2)
+lwInner.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+lwInner.BorderSizePixel = 0
+lwInner.ZIndex = 20
+lwInner.Parent = langWindow
+
+local lwTitle = Instance.new("Frame")
+lwTitle.Size = UDim2.new(1, -6, 0, 22)
+lwTitle.Position = UDim2.new(0, 3, 0, 3)
+lwTitle.BackgroundColor3 = Color3.fromRGB(0, 0, 128)
+lwTitle.BorderSizePixel = 0
+lwTitle.ZIndex = 21
+lwTitle.Parent = langWindow
+
+local lwTitleLabel = Instance.new("TextLabel")
+lwTitleLabel.Size = UDim2.new(1, -6, 1, 0)
+lwTitleLabel.Position = UDim2.new(0, 3, 0, 0)
+lwTitleLabel.BackgroundTransparency = 1
+lwTitleLabel.Text = "Select language / Выбери язык"
+lwTitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+lwTitleLabel.TextSize = 12
+lwTitleLabel.Font = Enum.Font.SourceSansBold
+lwTitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+lwTitleLabel.ZIndex = 22
+lwTitleLabel.Parent = lwTitle
+
+local enButton = Instance.new("TextButton")
+enButton.Size = UDim2.new(0, 100, 0, 28)
+enButton.Position = UDim2.new(0, 25, 0, 65)
+enButton.BackgroundColor3 = Color3.fromRGB(192, 192, 192)
+enButton.BorderSizePixel = 0
+enButton.Text = "English"
+enButton.TextColor3 = Color3.fromRGB(0, 0, 0)
+enButton.TextSize = 13
+enButton.Font = Enum.Font.SourceSansBold
+enButton.ZIndex = 22
+enButton.Parent = langWindow
+
+local ruButton = Instance.new("TextButton")
+ruButton.Size = UDim2.new(0, 100, 0, 28)
+ruButton.Position = UDim2.new(0, 135, 0, 65)
+ruButton.BackgroundColor3 = Color3.fromRGB(192, 192, 192)
+ruButton.BorderSizePixel = 0
+ruButton.Text = "Русский"
+ruButton.TextColor3 = Color3.fromRGB(0, 0, 0)
+ruButton.TextSize = 13
+ruButton.Font = Enum.Font.SourceSansBold
+ruButton.ZIndex = 22
+ruButton.Parent = langWindow
+
+local window = Instance.new("Frame")
+window.Name = "Window"
+window.Size = UDim2.new(0, 360, 0, 340)
+window.Position = UDim2.new(0.5, -180, 0.5, -170)
+window.BackgroundColor3 = Color3.fromRGB(192, 192, 192)
+window.BorderSizePixel = 0
+window.Visible = false
+window.ZIndex = 2
+window.Parent = screenGui
+
+local outerBorder = Instance.new("Frame")
+outerBorder.Size = UDim2.new(1, 4, 1, 4)
+outerBorder.Position = UDim2.new(0, -2, 0, -2)
+outerBorder.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+outerBorder.BorderSizePixel = 0
+outerBorder.ZIndex = 0
+outerBorder.Parent = window
+
+local innerBorder = Instance.new("Frame")
+innerBorder.Size = UDim2.new(1, -4, 1, -4)
+innerBorder.Position = UDim2.new(0, 2, 0, 2)
+innerBorder.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+innerBorder.BorderSizePixel = 0
+innerBorder.ZIndex = 1
+innerBorder.Parent = window
+
+local titleBar = Instance.new("Frame")
+titleBar.Name = "TitleBar"
+titleBar.Size = UDim2.new(1, -6, 0, 22)
+titleBar.Position = UDim2.new(0, 3, 0, 3)
+titleBar.BackgroundColor3 = Color3.fromRGB(0, 0, 128)
+titleBar.BorderSizePixel = 0
+titleBar.ZIndex = 2
+titleBar.Parent = window
+
+local titleIcon = Instance.new("ImageLabel")
+titleIcon.Name = "TitleIcon"
+titleIcon.Size = UDim2.new(0, 16, 0, 16)
+titleIcon.Position = UDim2.new(0, 3, 0.5, -8)
+titleIcon.BackgroundTransparency = 1
+titleIcon.Image = "rbxassetid://137805772937013"
+titleIcon.ZIndex = 3
+titleIcon.Parent = titleBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Name = "Title"
+titleLabel.Size = UDim2.new(1, -70, 1, 0)
+titleLabel.Position = UDim2.new(0, 24, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Tisha's sex club gui       "
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 13
+titleLabel.Font = Enum.Font.SourceSansBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.ZIndex = 3
+titleLabel.Parent = titleBar
+
+local fileLabel = Instance.new("TextLabel")
+fileLabel.Name = "FileLabel"
+fileLabel.Size = UDim2.new(0, 120, 0, 22)
+fileLabel.Position = UDim2.new(0, 140, 0, 0)
+fileLabel.BackgroundTransparency = 1
+fileLabel.Text = "FILE:AUTO CHEER"
+fileLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+fileLabel.TextTransparency = 0.4
+fileLabel.TextSize = 11
+fileLabel.Font = Enum.Font.SourceSansItalic
+fileLabel.TextXAlignment = Enum.TextXAlignment.Left
+fileLabel.ZIndex = 4
+fileLabel.Parent = titleBar
+
+local minimizeButton = Instance.new("TextButton")
+minimizeButton.Name = "MinimizeButton"
+minimizeButton.Size = UDim2.new(0, 18, 0, 16)
+minimizeButton.Position = UDim2.new(1, -43, 0.5, -8)
+minimizeButton.BackgroundColor3 = Color3.fromRGB(255, 220, 80)
+minimizeButton.BorderSizePixel = 0
+minimizeButton.Text = "-"
+minimizeButton.TextColor3 = Color3.fromRGB(0, 0, 0)
+minimizeButton.TextSize = 14
+minimizeButton.Font = Enum.Font.SourceSansBold
+minimizeButton.ZIndex = 5
+minimizeButton.Parent = titleBar
+
+local minTop = Instance.new("Frame")
+minTop.Size = UDim2.new(1, 0, 0, 1)
+minTop.BackgroundColor3 = Color3.fromRGB(255, 255, 200)
+minTop.BorderSizePixel = 0
+minTop.ZIndex = 6
+minTop.Parent = minimizeButton
+
+local minLeft = Instance.new("Frame")
+minLeft.Size = UDim2.new(0, 1, 1, 0)
+minLeft.BackgroundColor3 = Color3.fromRGB(255, 255, 200)
+minLeft.BorderSizePixel = 0
+minLeft.ZIndex = 6
+minLeft.Parent = minimizeButton
+
+local minBottom = Instance.new("Frame")
+minBottom.Size = UDim2.new(1, 0, 0, 1)
+minBottom.Position = UDim2.new(0, 0, 1, -1)
+minBottom.BackgroundColor3 = Color3.fromRGB(120, 100, 0)
+minBottom.BorderSizePixel = 0
+minBottom.ZIndex = 6
+minBottom.Parent = minimizeButton
+
+local minRight = Instance.new("Frame")
+minRight.Size = UDim2.new(0, 1, 1, 0)
+minRight.Position = UDim2.new(1, -1, 0, 0)
+minRight.BackgroundColor3 = Color3.fromRGB(120, 100, 0)
+minRight.BorderSizePixel = 0
+minRight.ZIndex = 6
+minRight.Parent = minimizeButton
+
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.Size = UDim2.new(0, 18, 0, 16)
+closeButton.Position = UDim2.new(1, -21, 0.5, -8)
+closeButton.BackgroundColor3 = Color3.fromRGB(192, 192, 192)
+closeButton.BorderSizePixel = 0
+closeButton.Text = "×"
+closeButton.TextColor3 = Color3.fromRGB(0, 0, 0)
+closeButton.TextSize = 14
+closeButton.Font = Enum.Font.SourceSansBold
+closeButton.ZIndex = 5
+closeButton.Parent = titleBar
+
+local closeTop = Instance.new("Frame")
+closeTop.Size = UDim2.new(1, 0, 0, 1)
+closeTop.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+closeTop.BorderSizePixel = 0
+closeTop.ZIndex = 6
+closeTop.Parent = closeButton
+
+local closeLeft = Instance.new("Frame")
+closeLeft.Size = UDim2.new(0, 1, 1, 0)
+closeLeft.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+closeLeft.BorderSizePixel = 0
+closeLeft.ZIndex = 6
+closeLeft.Parent = closeButton
+
+local closeBottom = Instance.new("Frame")
+closeBottom.Size = UDim2.new(1, 0, 0, 1)
+closeBottom.Position = UDim2.new(0, 0, 1, -1)
+closeBottom.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+closeBottom.BorderSizePixel = 0
+closeBottom.ZIndex = 6
+closeBottom.Parent = closeButton
+
+local closeRight = Instance.new("Frame")
+closeRight.Size = UDim2.new(0, 1, 1, 0)
+closeRight.Position = UDim2.new(1, -1, 0, 0)
+closeRight.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+closeRight.BorderSizePixel = 0
+closeRight.ZIndex = 6
+closeRight.Parent = closeButton
+
+local contentFrame = Instance.new("Frame")
+contentFrame.Name = "Content"
+contentFrame.Size = UDim2.new(1, -6, 1, -30)
+contentFrame.Position = UDim2.new(0, 3, 0, 28)
+contentFrame.BackgroundColor3 = Color3.fromRGB(192, 192, 192)
+contentFrame.BorderSizePixel = 0
+contentFrame.ZIndex = 2
+contentFrame.Parent = window
+
+startButton = Instance.new("TextButton")
+startButton.Name = "StartButton"
+startButton.Size = UDim2.new(0, 120, 0, 28)
+startButton.Position = UDim2.new(0, 10, 0, 10)
+startButton.BackgroundColor3 = Color3.fromRGB(192, 192, 192)
+startButton.BorderSizePixel = 0
+startButton.Text = "Farm: OFF"
+startButton.TextColor3 = Color3.fromRGB(0, 0, 0)
+startButton.TextSize = 14
+startButton.Font = Enum.Font.SourceSansBold
+startButton.ZIndex = 3
+startButton.Parent = contentFrame
+
+local startTop = Instance.new("Frame")
+startTop.Size = UDim2.new(1, 0, 0, 2)
+startTop.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+startTop.BorderSizePixel = 0
+startTop.ZIndex = 4
+startTop.Parent = startButton
+
+local startLeft = Instance.new("Frame")
+startLeft.Size = UDim2.new(0, 2, 1, 0)
+startLeft.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+startLeft.BorderSizePixel = 0
+startLeft.ZIndex = 4
+startLeft.Parent = startButton
+
+local startBottom = Instance.new("Frame")
+startBottom.Size = UDim2.new(1, 0, 0, 2)
+startBottom.Position = UDim2.new(0, 0, 1, -2)
+startBottom.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+startBottom.BorderSizePixel = 0
+startBottom.ZIndex = 4
+startBottom.Parent = startButton
+
+local startRight = Instance.new("Frame")
+startRight.Size = UDim2.new(0, 2, 1, 0)
+startRight.Position = UDim2.new(1, -2, 0, 0)
+startRight.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+startRight.BorderSizePixel = 0
+startRight.ZIndex = 4
+startRight.Parent = startButton
+
+fixButton = Instance.new("TextButton")
+fixButton.Name = "FixButton"
+fixButton.Size = UDim2.new(0, 180, 0, 28)
+fixButton.Position = UDim2.new(0, 140, 0, 10)
+fixButton.BackgroundColor3 = Color3.fromRGB(192, 192, 192)
+fixButton.BorderSizePixel = 0
+fixButton.Text = "Fix script: OFF"
+fixButton.TextColor3 = Color3.fromRGB(0, 0, 0)
+fixButton.TextSize = 13
+fixButton.Font = Enum.Font.SourceSansBold
+fixButton.ZIndex = 3
+fixButton.Parent = contentFrame
+
+local fixTop = Instance.new("Frame")
+fixTop.Size = UDim2.new(1, 0, 0, 2)
+fixTop.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+fixTop.BorderSizePixel = 0
+fixTop.ZIndex = 4
+fixTop.Parent = fixButton
+
+local fixLeft = Instance.new("Frame")
+fixLeft.Size = UDim2.new(0, 2, 1, 0)
+fixLeft.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+fixLeft.BorderSizePixel = 0
+fixLeft.ZIndex = 4
+fixLeft.Parent = fixButton
+
+local fixBottom = Instance.new("Frame")
+fixBottom.Size = UDim2.new(1, 0, 0, 2)
+fixBottom.Position = UDim2.new(0, 0, 1, -2)
+fixBottom.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+fixBottom.BorderSizePixel = 0
+fixBottom.ZIndex = 4
+fixBottom.Parent = fixButton
+
+local fixRight = Instance.new("Frame")
+fixRight.Size = UDim2.new(0, 2, 1, 0)
+fixRight.Position = UDim2.new(1, -2, 0, 0)
+fixRight.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+fixRight.BorderSizePixel = 0
+fixRight.ZIndex = 4
+fixRight.Parent = fixButton
+
+fixHint = Instance.new("TextLabel")
+fixHint.Name = "FixHint"
+fixHint.Size = UDim2.new(0, 200, 0, 18)
+fixHint.Position = UDim2.new(0, 140, 0, 40)
+fixHint.BackgroundTransparency = 1
+fixHint.Text = "Turn on if script does nothing"
+fixHint.TextColor3 = Color3.fromRGB(0, 0, 0)
+fixHint.TextSize = 10
+fixHint.Font = Enum.Font.SourceSansItalic
+fixHint.TextXAlignment = Enum.TextXAlignment.Left
+fixHint.ZIndex = 3
+fixHint.Parent = contentFrame
+
+cheerLabel = Instance.new("TextLabel")
+cheerLabel.Name = "CheerLabel"
+cheerLabel.Size = UDim2.new(0, 210, 0, 20)
+cheerLabel.Position = UDim2.new(0, 10, 0, 66)
+cheerLabel.BackgroundTransparency = 1
+cheerLabel.Text = "Start auto cheer when cheer is less than"
+cheerLabel.TextColor3 = Color3.fromRGB(0, 0, 0)
+cheerLabel.TextSize = 13
+cheerLabel.Font = Enum.Font.SourceSans
+cheerLabel.TextXAlignment = Enum.TextXAlignment.Left
+cheerLabel.ZIndex = 3
+cheerLabel.Parent = contentFrame
+
+local cheerInput = Instance.new("TextBox")
+cheerInput.Name = "CheerInput"
+cheerInput.Size = UDim2.new(0, 50, 0, 20)
+cheerInput.Position = UDim2.new(0, 232, 0, 66)
+cheerInput.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+cheerInput.BorderSizePixel = 0
+cheerInput.Text = "50"
+cheerInput.TextColor3 = Color3.fromRGB(0, 0, 0)
+cheerInput.TextSize = 13
+cheerInput.Font = Enum.Font.SourceSans
+cheerInput.ZIndex = 3
+cheerInput.Parent = contentFrame
+
+local inputTop = Instance.new("Frame")
+inputTop.Size = UDim2.new(1, 0, 0, 1)
+inputTop.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+inputTop.BorderSizePixel = 0
+inputTop.ZIndex = 4
+inputTop.Parent = cheerInput
+
+local inputLeft = Instance.new("Frame")
+inputLeft.Size = UDim2.new(0, 1, 1, 0)
+inputLeft.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+inputLeft.BorderSizePixel = 0
+inputLeft.ZIndex = 4
+inputLeft.Parent = cheerInput
+
+local inputBottom = Instance.new("Frame")
+inputBottom.Size = UDim2.new(1, 0, 0, 1)
+inputBottom.Position = UDim2.new(0, 0, 1, -1)
+inputBottom.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+inputBottom.BorderSizePixel = 0
+inputBottom.ZIndex = 4
+inputBottom.Parent = cheerInput
+
+local inputRight = Instance.new("Frame")
+inputRight.Size = UDim2.new(0, 1, 1, 0)
+inputRight.Position = UDim2.new(1, -1, 0, 0)
+inputRight.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+inputRight.BorderSizePixel = 0
+inputRight.ZIndex = 4
+inputRight.Parent = cheerInput
+
+local percentLabel = Instance.new("TextLabel")
+percentLabel.Name = "PercentLabel"
+percentLabel.Size = UDim2.new(0, 20, 0, 20)
+percentLabel.Position = UDim2.new(0, 286, 0, 66)
+percentLabel.BackgroundTransparency = 1
+percentLabel.Text = "%"
+percentLabel.TextColor3 = Color3.fromRGB(0, 0, 0)
+percentLabel.TextSize = 13
+percentLabel.Font = Enum.Font.SourceSans
+percentLabel.TextXAlignment = Enum.TextXAlignment.Left
+percentLabel.ZIndex = 3
+percentLabel.Parent = contentFrame
+
+noteLabel = Instance.new("TextLabel")
+noteLabel.Name = "NoteLabel"
+noteLabel.Size = UDim2.new(1, -20, 0, 20)
+noteLabel.Position = UDim2.new(0, 10, 1, -28)
+noteLabel.BackgroundTransparency = 1
+noteLabel.Text = "Note: works only on ice"
+noteLabel.TextColor3 = Color3.fromRGB(0, 0, 0)
+noteLabel.TextSize = 12
+noteLabel.Font = Enum.Font.SourceSansItalic
+noteLabel.TextXAlignment = Enum.TextXAlignment.Left
+noteLabel.ZIndex = 3
+noteLabel.Parent = contentFrame
+
+local minimizedButton = Instance.new("TextButton")
+minimizedButton.Name = "MinimizedButton"
+minimizedButton.Size = UDim2.new(0, 40, 0, 40)
+minimizedButton.Position = UDim2.new(0, 20, 0.5, -20)
+minimizedButton.BackgroundColor3 = Color3.fromRGB(0, 0, 128)
+minimizedButton.BorderSizePixel = 0
+minimizedButton.Text = ""
+minimizedButton.Visible = false
+minimizedButton.ZIndex = 10
+minimizedButton.Parent = screenGui
+
+local minIcon = Instance.new("ImageLabel")
+minIcon.Name = "Icon"
+minIcon.Size = UDim2.new(0, 32, 0, 32)
+minIcon.Position = UDim2.new(0.5, -16, 0.5, -16)
+minIcon.BackgroundTransparency = 1
+minIcon.Image = "rbxassetid://137805772937013"
+minIcon.ZIndex = 11
+minIcon.Parent = minimizedButton
+
+local function rotationToPercent(rot)
+    local p = (-rot + 35) / 70 * 100
+    return math.clamp(p, 0, 100)
+end
+
+local function getDialRotation()
+    local ok, dial = pcall(function()
+        return playerGui.HUD.Topbar.FloorStatus.IchorTank.CheerMeter.meter.dial
+    end)
+    if not ok or not dial then return nil end
+    local ok2, rot = pcall(function()
+        return dial.Rotation
+    end)
+    if not ok2 or typeof(rot) ~= "number" then return nil end
+    return rot
+end
+
+local function findIceSkatingMode()
+    local char = player.Character
+    if not char then return false end
+    local attr = char:GetAttribute("IceSkatingMode")
+    if attr ~= nil then return attr == true end
+    for _, obj in ipairs(char:GetDescendants()) do
+        local a = obj:GetAttribute("IceSkatingMode")
+        if a ~= nil then return a == true end
+        local ok, prop = pcall(function() return obj.IceSkatingMode end)
+        if ok and prop ~= nil then return prop == true end
+    end
+    return false
+end
+
+local function fireCombo(comboValue)
+    local second = 100000
+    local ok = pcall(function()
+        local Event = ReplicatedStorage:WaitForChild("Events"):WaitForChild("Christmas26Gift")
+        Event:FireServer("Combo", comboValue, second)
+    end)
+    if not ok then
+        pcall(function()
+            local Event = ReplicatedStorage:WaitForChild("Events"):WaitForChild("Christmas26Gift")
+            Event:FireServer("Combo", comboValue, 100000)
+        end)
+    end
+end
+
+local function mainLoop()
+    if loopActive then return end
+    loopActive = true
+    local comboValue = 500
+    while isRunning do
+        local iceMode = findIceSkatingMode()
+        local rot = getDialRotation()
+        local pct = rot and rotationToPercent(rot) or nil
+        local threshold = tonumber(cheerInput.Text) or 50
+        if not fixEnabled and not iceMode then
+            task.wait(0.1)
+        elseif pct and pct < threshold then
+            local shots = 0
+            while isRunning do
+                local m = findIceSkatingMode()
+                local r = getDialRotation()
+                if (not fixEnabled and not m) or not r or r <= -33 then break end
+                fireCombo(comboValue)
+                comboValue = comboValue + 1
+                shots = shots + 1
+                if shots % 500 == 0 then task.wait() end
+            end
+        else
+            task.wait(0.05)
+        end
+    end
+    loopActive = false
+end
+
+startButton.MouseButton1Click:Connect(function()
+    isRunning = not isRunning
+    startButton.BackgroundColor3 = isRunning and Color3.fromRGB(128, 192, 128) or Color3.fromRGB(192, 192, 192)
+    if isRunning then task.spawn(mainLoop) end
+    applyLanguage()
+end)
+
+fixButton.MouseButton1Click:Connect(function()
+    fixEnabled = not fixEnabled
+    fixButton.BackgroundColor3 = fixEnabled and Color3.fromRGB(128, 192, 128) or Color3.fromRGB(192, 192, 192)
+    applyLanguage()
+end)
+
+minimizeButton.MouseButton1Click:Connect(function()
+    window.Visible = false
+    minimizedButton.Visible = true
+end)
+
+minimizedButton.MouseButton1Click:Connect(function()
+    window.Visible = true
+    minimizedButton.Visible = false
+end)
+
+local dragging = false
+local dragStart, startPos
+titleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = window.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        window.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+closeButton.MouseButton1Click:Connect(function()
+    isRunning = false
+    fixEnabled = false
+    screenGui:Destroy()
+end)
+
+enButton.MouseButton1Click:Connect(function()
+    lang = "en"
+    applyLanguage()
+    langGui:Destroy()
+    window.Visible = true
+end)
+
+ruButton.MouseButton1Click:Connect(function()
+    lang = "ru"
+    applyLanguage()
+    langGui:Destroy()
+    window.Visible = true
+end)
