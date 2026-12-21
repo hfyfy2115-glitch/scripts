@@ -514,10 +514,9 @@ local function findIceSkatingMode()
 end
 
 local function fireCombo(comboValue)
-    local second = 100000
     local ok = pcall(function()
         local Event = ReplicatedStorage:WaitForChild("Events"):WaitForChild("Christmas26Gift")
-        Event:FireServer("Combo", comboValue, second)
+        Event:FireServer("Combo", comboValue, 100000)
     end)
     if not ok then
         pcall(function()
@@ -539,15 +538,13 @@ local function mainLoop()
         if not fixEnabled and not iceMode then
             task.wait(0.1)
         elseif pct and pct < threshold then
-            local shots = 0
             while isRunning do
                 local m = findIceSkatingMode()
                 local r = getDialRotation()
                 if (not fixEnabled and not m) or not r or r <= -33 then break end
                 fireCombo(comboValue)
                 comboValue = comboValue + 1
-                shots = shots + 1
-                if shots % 500 == 0 then task.wait() end
+                task.wait(0.5)
             end
         else
             task.wait(0.05)
