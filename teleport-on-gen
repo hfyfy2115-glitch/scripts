@@ -21,7 +21,7 @@ button.Size = UDim2.new(0, 130, 0, 75)
 button.Position = UDim2.new(0.5, -65, 0.5, -37)
 button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
 button.BorderSizePixel = 0
-button.Text = "Teleport\nabove\nmachine" -- ТЕКСТ ИСПРАВЛЕН
+button.Text = "Teleport\nabove\nmachine"
 button.TextColor3 = Color3.fromRGB(255, 255, 255)
 button.TextSize = 14
 button.Font = Enum.Font.GothamBlack
@@ -72,56 +72,56 @@ local function updateDrag(input)
     )
 end
 
-local function endDrag(input)
-    if not dragging then return end
-    dragging = false
-    dragStart = nil
-    startPos = nil
+local function doTeleport()
+    local char = player.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
 
-    if moved < 5 then
-        local char = player.Character
-        if not char then return end
-        local root = char:FindFirstChild("HumanoidRootPart")
-        if not root then return end
+    local currentRoom = Workspace:FindFirstChild("CurrentRoom")
+    if not currentRoom then return end
 
-        local currentRoom = Workspace:FindFirstChild("CurrentRoom")
-        if not currentRoom then return end
+    local closestPlate = nil
+    local shortestDistance = math.huge
 
-        local closestPlate = nil
-        local shortestDistance = math.huge
-
-        for _, roomChild in ipairs(currentRoom:GetChildren()) do
-            local generators = roomChild:FindFirstChild("Generators")
-            if generators then
-                for _, machineChild in ipairs(generators:GetChildren()) do
-                    local plate = machineChild:FindFirstChild("Top_Diamond_Plate", true)
-                    if plate and plate:IsA("BasePart") then
-                        local distance = (plate.Position - root.Position).Magnitude
-                        if distance < shortestDistance then
-                            shortestDistance = distance
-                            closestPlate = plate
-                        end
-                    end
-                end
-            end
-        end
-
-        if closestPlate then
-            root.CFrame = CFrame.new(closestPlate.Position + Vector3.new(0, 5, 0))
-            
-            for _, roomChild in ipairs(currentRoom:GetChildren()) do
-                local generators = roomChild:FindFirstChild("Generators")
-                if generators then
-                    for _, machineChild in ipairs(generators:GetChildren()) do
-                        local invisBlock = machineChild:FindFirstChild("InvisBlock", true)
-                        if invisBlock then
-                            invisBlock:Destroy()
-                        end
+    for _, roomChild in ipairs(currentRoom:GetChildren()) do
+        local generators = roomChild:FindFirstChild("Generators")
+        if generators then
+            for _, machineChild in ipairs(generators:GetChildren()) do
+                local plate = machineChild:FindFirstChild("Top_Diamond_Plate", true)
+                if plate and plate:IsA("BasePart") then
+                    local distance = (plate.Position - root.Position).Magnitude
+                    if distance < shortestDistance then
+                        shortestDistance = distance
+                        closestPlate = plate
                     end
                 end
             end
         end
     end
+
+    if closestPlate then
+        root.CFrame = CFrame.new(closestPlate.Position + Vector3.new(0, 5, 0))
+
+        for _, roomChild in ipairs(currentRoom:GetChildren()) do
+            local generators = roomChild:FindFirstChild("Generators")
+            if generators then
+                for _, machineChild in ipairs(generators:GetChildren()) do
+                    local invisBlock = machineChild:FindFirstChild("InvisBlock", true)
+                    if invisBlock then
+                        invisBlock:Destroy()
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function endDrag(input)
+    if not dragging then return end
+    dragging = false
+    dragStart = nil
+    startPos = nil
 end
 
 button.InputBegan:Connect(function(input)
@@ -156,5 +156,12 @@ UserInputService.InputEnded:Connect(function(input)
     if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1
     or input.UserInputType == Enum.UserInputType.Touch) then
         endDrag(input)
+    end
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.Backquote then
+        doTeleport()
     end
 end)
