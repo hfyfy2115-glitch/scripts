@@ -514,43 +514,60 @@ local function findIceSkatingMode()
     return false
 end
 
-local function fireCombo(comboValue)
-    local ok = pcall(function()
-        local Event = ReplicatedStorage:WaitForChild("Events"):WaitForChild("Christmas26Gift")
-        Event:FireServer("Combo", comboValue, 100000)
+local comboEvent = nil
+
+local function getComboEvent()
+    if comboEvent and comboEvent.Parent then return comboEvent end
+    local ok, ev = pcall(function()
+        return ReplicatedStorage:WaitForChild("Events", 5):WaitForChild("Christmas26Gift", 5)
     end)
-    if not ok then
-        pcall(function()
-            local Event = ReplicatedStorage:WaitForChild("Events"):WaitForChild("Christmas26Gift")
-            Event:FireServer("Combo", comboValue, 100000)
-        end)
-    end
+    if ok and ev then comboEvent = ev end
+    return comboEvent
+end
+
+local function fireCombo(comboValue, pointsValue)
+    local ev = getComboEvent()
+    if not ev then return end
+    pcall(function()
+        ev:FireServer("Combo", comboValue, pointsValue)
+    end)
 end
 
 local function mainLoop()
     if loopActive then return end
     loopActive = true
+
     local comboValue = 500
+
     while isRunning do
         local iceMode = findIceSkatingMode()
         local rot = getDialRotation()
         local pct = rot and rotationToPercent(rot) or nil
         local threshold = tonumber(cheerInput.Text) or 50
+
         if not fixEnabled and not iceMode then
-            task.wait(0.1)
+            task.wait(0.5)
         elseif pct and pct < threshold then
-            while isRunning do
-                local m = findIceSkatingMode()
-                local r = getDialRotation()
-                if (not fixEnabled and not m) or not r or r <= -33 then break end
-                fireCombo(comboValue)
-                comboValue = comboValue + 1
+            if rot and rot <= -33 then
                 task.wait(0.5)
+            else
+                local points = 100
+                for i = 1, 5 do
+                    if not isRunning then break end
+                    task.wait(0.1)
+                    fireCombo(comboValue, points)
+                    task.wait(2)
+                    points = math.min(points * 10, 100000)
+                    if not isRunning then break end
+                end
+                comboValue = comboValue + 1
+                task.wait(2)
             end
         else
-            task.wait(0.05)
+            task.wait(0.5)
         end
     end
+
     loopActive = false
 end
 
@@ -581,37 +598,4 @@ local dragging = false
 local dragStart, startPos
 titleBar.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = window.Position
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then dragging = false end
-        end)
-    end
-end)
-UserInputService.InputChanged:Connect(function(input)
-    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-        local delta = input.Position - dragStart
-        window.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-    end
-end)
-
-closeButton.MouseButton1Click:Connect(function()
-    isRunning = false
-    fixEnabled = false
-    screenGui:Destroy()
-end)
-
-enButton.MouseButton1Click:Connect(function()
-    lang = "en"
-    applyLanguage()
-    langGui:Destroy()
-    window.Visible = true
-end)
-
-ruButton.MouseButton1Click:Connect(function()
-    lang = "ru"
-    applyLanguage()
-    langGui:Destroy()
-    window.Visible = true
-end)
+        dragg
