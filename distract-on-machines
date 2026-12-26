@@ -1,14 +1,14 @@
-local Workspace = game:GetService("Workspace")
-local CoreGui = game:GetService("CoreGui")
-
 if helpingButton == true then
     local ok, err = pcall(function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/hfyfy2115-glitch/scripts/refs/heads/main/teleport-on-gen"))()
     end)
     if not ok then
-        warn("скрипт не загрузился нах проверь инет пж:", err)
+        warn("[Vis] teleport-on-gen load failed:", err)
     end
 end
+
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
 
 local oldGui = CoreGui:FindFirstChild("WaypointVisualizerGui")
 if oldGui then oldGui:Destroy() end
@@ -30,28 +30,9 @@ local ignoredMonsters = {
     ["WaxwellMonster"] = true,
 }
 
-local function hasCollisionOnLine(a, b)
-    local rayParams = RaycastParams.new()
-    rayParams.FilterType = Enum.RaycastFilterType.Exclude
-    rayParams.FilterDescendantsInstances = { a.Parent, b.Parent }
-    local origin = a.Position
-    local direction = b.Position - origin
-    local result = Workspace:Raycast(origin, direction, rayParams)
-    return result ~= nil
-end
-
-local function findNearestWaypoint(fromPos, waypoints)
-    local nearest = nil
-    local minDist = math.huge
-    for _, wp in ipairs(waypoints) do
-        local d = (wp.Position - fromPos).Magnitude
-        if d < minDist then
-            minDist = d
-            nearest = wp
-        end
-    end
-    return nearest, minDist
-end
+local FORCED_RADIUS = {
+    ["AstroMonster"] = 30,
+}
 
 local function isIgnoredMonster(name)
     for pattern in pairs(ignoredMonsters) do
@@ -62,6 +43,15 @@ local function isIgnoredMonster(name)
     return false
 end
 
+local function getForcedRadius(name)
+    for pattern, value in pairs(FORCED_RADIUS) do
+        if name == pattern or name:find(pattern, 1, true) then
+            return value
+        end
+    end
+    return nil
+end
+
 local function getMinMonsterRadius(currentRoom)
     local minRadius = math.huge
     local monstersFolder = currentRoom:FindFirstChild("Monsters", true)
@@ -69,12 +59,19 @@ local function getMinMonsterRadius(currentRoom)
 
     for _, monster in ipairs(monstersFolder:GetDescendants()) do
         if not isIgnoredMonster(monster.Name) then
-            local chaser = monster:FindFirstChild("Chaser", true)
-            if chaser then
-                local ir = chaser:FindFirstChild("InstantRadius", true)
-                if ir and ir:IsA("ValueBase") and typeof(ir.Value) == "number" then
-                    if ir.Value < minRadius then
-                        minRadius = ir.Value
+            local forced = getForcedRadius(monster.Name)
+            if forced then
+                if forced < minRadius then
+                    minRadius = forced
+                end
+            else
+                local chaser = monster:FindFirstChild("Chaser", true)
+                if chaser then
+                    local ir = chaser:FindFirstChild("InstantRadius", true)
+                    if ir and ir:IsA("ValueBase") and typeof(ir.Value) == "number" then
+                        if ir.Value < minRadius then
+                            minRadius = ir.Value
+                        end
                     end
                 end
             end
@@ -95,6 +92,29 @@ local function getWaypoints(currentRoom)
         end
     end
     return list
+end
+
+local function findNearestWaypoint(fromPos, waypoints)
+    local nearest = nil
+    local minDist = math.huge
+    for _, wp in ipairs(waypoints) do
+        local d = (wp.Position - fromPos).Magnitude
+        if d < minDist then
+            minDist = d
+            nearest = wp
+        end
+    end
+    return nearest, minDist
+end
+
+local function hasCollisionOnLine(a, b)
+    local rayParams = RaycastParams.new()
+    rayParams.FilterType = Enum.RaycastFilterType.Exclude
+    rayParams.FilterDescendantsInstances = { a.Parent, b.Parent }
+    local origin = a.Position
+    local direction = b.Position - origin
+    local result = Workspace:Raycast(origin, direction, rayParams)
+    return result ~= nil
 end
 
 local function clearHighlights()
@@ -130,17 +150,15 @@ local function update()
                     end
                     if promptPart and promptPart:IsA("BasePart") then
                         local nearest, dist = findNearestWaypoint(promptPart.Position, waypoints)
-                        if nearest then
-                            if dist <= minRadius then
-                                if not hasCollisionOnLine(promptPart, nearest) then
-                                    local hl = Instance.new("Highlight")
-                                    hl.FillColor = Color3.fromRGB(255, 0, 0)
-                                    hl.OutlineColor = Color3.fromRGB(255, 0, 0)
-                                    hl.FillTransparency = 0.5
-                                    hl.OutlineTransparency = 0
-                                    hl.Parent = machineChild
-                                    highlighted[machineChild] = hl
-                                end
+                        if nearest and dist <= minRadius then
+                            if not hasCollisionOnLine(promptPart, nearest) then
+                                local hl = Instance.new("Highlight")
+                                hl.FillColor = Color3.fromRGB(255, 0, 0)
+                                hl.OutlineColor = Color3.fromRGB(255, 0, 0)
+                                hl.FillTransparency = 0.5
+                                hl.OutlineTransparency = 0
+                                hl.Parent = machineChild
+                                highlighted[machineChild] = hl
                             end
                         end
                     end
