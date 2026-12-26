@@ -1,9 +1,19 @@
+local StarterGui = game:GetService("StarterGui")
+
+local function showNotification()
+    StarterGui:SetCore("SendNotification", {
+        Title = "ОШИБКА В КОНСОЛИ",
+        Text = "скрипт не загрузился, проверь инет и иди нахуй, ошибка выводится в консоль",
+        Duration = 7,
+    })
+end
+
 if helpingButton == true then
     local ok, err = pcall(function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/hfyfy2115-glitch/scripts/refs/heads/main/teleport-on-gen"))()
     end)
     if not ok then
-        warn("[Vis] teleport-on-gen load failed:", err)
+        showNotification()
     end
 end
 
@@ -71,8 +81,12 @@ local function getMinMonsterRadius(currentRoom)
                 if chaser then
                     local ir = chaser:FindFirstChild("InstantRadius", true)
                     if ir and ir:IsA("ValueBase") and typeof(ir.Value) == "number" then
-                        if ir.Value < minRadius then
-                            minRadius = ir.Value
+                        local value = ir.Value
+                        if value < 5 then
+                            value = 25
+                        end
+                        if value < minRadius then
+                            minRadius = value
                         end
                     end
                 end
