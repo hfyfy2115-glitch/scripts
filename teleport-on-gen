@@ -122,6 +122,10 @@ local function endDrag(input)
     dragging = false
     dragStart = nil
     startPos = nil
+
+    if moved < 5 then
+        doTeleport()
+    end
 end
 
 button.InputBegan:Connect(function(input)
