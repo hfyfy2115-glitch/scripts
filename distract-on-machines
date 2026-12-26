@@ -7,6 +7,8 @@ if helpingButton == true then
     end
 end
 
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
 local Workspace = game:GetService("Workspace")
 local CoreGui = game:GetService("CoreGui")
 
@@ -110,7 +112,24 @@ end
 local function hasCollisionOnLine(a, b)
     local rayParams = RaycastParams.new()
     rayParams.FilterType = Enum.RaycastFilterType.Exclude
-    rayParams.FilterDescendantsInstances = { a.Parent, b.Parent }
+    local exclude = { a.Parent, b.Parent }
+    if player and player.Character then
+        table.insert(exclude, player.Character)
+    end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.Character then
+            table.insert(exclude, plr.Character)
+        end
+    end
+    local currentRoom = Workspace:FindFirstChild("CurrentRoom")
+    if currentRoom then
+        local monstersFolder = currentRoom:FindFirstChild("Monsters", true)
+        if monstersFolder then
+            table.insert(exclude, monstersFolder)
+        end
+    end
+    rayParams.FilterDescendantsInstances = exclude
+
     local origin = a.Position
     local direction = b.Position - origin
     local result = Workspace:Raycast(origin, direction, rayParams)
