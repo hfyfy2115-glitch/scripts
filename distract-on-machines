@@ -4,7 +4,7 @@ local function showNotification()
     StarterGui:SetCore("SendNotification", {
         Title = "ОШИБКА В КОНСОЛИ",
         Text = "скрипт не загрузился, проверь инет и иди нахуй, ошибка выводится в консоль",
-        Duration = 7,
+        Duration = 15,
     })
 end
 
@@ -95,7 +95,7 @@ local function getMinMonsterRadius(currentRoom)
     end
 
     if minRadius == math.huge then return nil end
-    return minRadius - 1
+    return minRadius + 2
 end
 
 local function getWaypoints(currentRoom)
